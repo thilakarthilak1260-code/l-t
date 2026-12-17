@@ -1,15 +1,20 @@
 pipeline {
     agent any
 
+    tools {
+        jdk 'JDK17'
+        maven 'Maven3'
+    }
+
     options {
         timestamps()
         disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
     environment {
         APP_NAME = 'student-management'
         EC2_DEPLOY_DIR = 'student-management'
-        EC2_USER = "${EC2_USER ?: 'ec2-user'}"
     }
 
     stages {
@@ -19,18 +24,11 @@ pipeline {
             }
         }
 
-        stage('Check Java and Maven') {
+        stage('Build and test') {
             steps {
-                sh '''
-                    java -version
-                    mvn -version
-                '''
-            }
-        }
-
-        stage('Test') {
-            steps {
-                sh 'mvn -B clean test'
+                sh 'java -version'
+                sh 'mvn -version'
+                sh 'mvn -B clean verify'
             }
             post {
                 always {
@@ -46,26 +44,30 @@ pipeline {
             }
         }
 
-        stage('Deploy to AWS EC2') {
+        stage('Deploy artifact to EC2') {
             when {
                 branch 'main'
             }
             steps {
                 script {
                     if (!env.EC2_HOST?.trim()) {
-                        error('Set the EC2_HOST environment variable in Jenkins to your EC2 public IP or DNS name.')
+                        error('Configure EC2_HOST in Jenkins > Manage Jenkins > System > Global properties.')
+                    }
+                    if (!env.EC2_USER?.trim()) {
+                        error('Configure EC2_USER in Jenkins > Manage Jenkins > System > Global properties (for example: ec2-user or ubuntu).')
                     }
                 }
+
                 sshagent(credentials: ['ec2-ssh-key']) {
                     sh '''
                         set -eu
-                        mkdir -p ~/.ssh
-                        chmod 700 ~/.ssh
-                        ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+                        SSH_OPTS="-o BatchMode=yes -o StrictHostKeyChecking=accept-new"
 
-                        ssh "$EC2_USER@$EC2_HOST" "mkdir -p ~/$EC2_DEPLOY_DIR/releases"
-                        scp target/student-management.jar "$EC2_USER@$EC2_HOST:~/$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar"
-                        ssh "$EC2_USER@$EC2_HOST" "ln -sfn ~/\$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar ~/\$EC2_DEPLOY_DIR/current.jar"
+                        ssh $SSH_OPTS "$EC2_USER@$EC2_HOST" "mkdir -p ~/$EC2_DEPLOY_DIR/releases"
+                        scp $SSH_OPTS target/student-management.jar "$EC2_USER@$EC2_HOST:$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar"
+                        ssh $SSH_OPTS "$EC2_USER@$EC2_HOST" "ln -sfn \\$HOME/$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar \\$HOME/$EC2_DEPLOY_DIR/current.jar"
+
+                        echo "Artifact deployed to $EC2_USER@$EC2_HOST:~/$EC2_DEPLOY_DIR/current.jar"
                     '''
                 }
             }
@@ -74,10 +76,10 @@ pipeline {
 
     post {
         success {
-            echo 'Build and deployment completed successfully.'
+            echo 'CI completed; the JAR is deployed to EC2 when this is a build of main.'
         }
         failure {
-            echo 'Pipeline failed. Review the stage logs above.'
+            echo 'Pipeline failed. Review the stage logs and Jenkins tool/credential configuration.'
         }
     }
 }
