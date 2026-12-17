@@ -8,9 +8,9 @@ public class Student {
 
     public Student(int id, String name, String course, String phone) {
         this.id = id;
-        this.name = name;
-        this.course = course == null ? "" : course;
-        this.phone = phone == null ? "" : phone;
+        this.name = normalize(name);
+        this.course = normalize(course);
+        this.phone = normalize(phone);
     }
 
     public int getId() { return id; }
@@ -18,9 +18,13 @@ public class Student {
     public String getCourse() { return course; }
     public String getPhone() { return phone; }
 
-    public void setName(String name) { this.name = name; }
-    public void setCourse(String course) { this.course = course; }
-    public void setPhone(String phone) { this.phone = phone; }
+    public void setName(String name) { this.name = normalize(name); }
+    public void setCourse(String course) { this.course = normalize(course); }
+    public void setPhone(String phone) { this.phone = normalize(phone); }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value;
+    }
 
     @Override
     public String toString() {
