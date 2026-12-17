@@ -9,7 +9,7 @@ public class Student {
     public Student(int id, String name, String course, String phone) {
         this.id = id;
         this.name = name;
-        this.course = name == null ? "" : course;
+        this.course = course == null ? "" : course;
         this.phone = phone == null ? "" : phone;
     }
 
