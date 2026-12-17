@@ -65,7 +65,7 @@ pipeline {
 
                         ssh $SSH_OPTS "$EC2_USER@$EC2_HOST" "mkdir -p ~/$EC2_DEPLOY_DIR/releases"
                         scp $SSH_OPTS target/student-management.jar "$EC2_USER@$EC2_HOST:$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar"
-                        ssh $SSH_OPTS "$EC2_USER@$EC2_HOST" "ln -sfn \\$HOME/$EC2_DEPLOY_DIR/releases/student-management-$BUILD_NUMBER.jar \\$HOME/$EC2_DEPLOY_DIR/current.jar"
+                        ssh $SSH_OPTS "$EC2_USER@$EC2_HOST" "cd ~/$EC2_DEPLOY_DIR && ln -sfn releases/student-management-$BUILD_NUMBER.jar current.jar"
 
                         echo "Artifact deployed to $EC2_USER@$EC2_HOST:~/$EC2_DEPLOY_DIR/current.jar"
                     '''
