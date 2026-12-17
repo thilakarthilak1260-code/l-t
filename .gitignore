@@ -1,0 +1,12 @@
+# Java build output
+*.class
+out/
+target/
+
+# Local student records (created when the app runs)
+students.txt
+
+# IDE files
+.idea/
+.vscode/
+*.iml
